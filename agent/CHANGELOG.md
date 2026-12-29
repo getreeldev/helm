@@ -4,6 +4,10 @@ All notable changes to the Reel Helm chart are documented here. CLI changes live
 
 The chart version tracks the reel CLI / agent image version (`vX.Y.Z` chart ⇄ `getreel/agent:vX.Y.Z`).
 
+## Unreleased
+
+- **The chart moved to `oci://docker.io/getreel/agent-helm`.** `oci://docker.io/getreel/helm` keeps the versions it has and gets no new ones. To move an install, run `helm upgrade` on the same release with the new address and your values.
+
 ## v1.12.0
 
 - **Image-tag pins bumped to v1.12.0** for `getreel/agent`, `getreel/init-criu`, `getreel/init-trivy`, and `getreel/clamav`. Picks up the CLI / agent release adding node-OS flavor detection with fleet telemetry and official Talos Linux support. See the [CLI changelog](https://github.com/getreeldev/reel-cli/blob/main/CHANGELOG.md).

@@ -1,6 +1,6 @@
 <p align="center">
-  <img src="./docs/logo-light.svg#gh-light-mode-only" alt="reel logo" width="80" height="80">
-  <img src="./docs/logo.svg#gh-dark-mode-only" alt="reel logo" width="80" height="80">
+  <img src="../docs/logo-light.svg#gh-light-mode-only" alt="reel logo" width="80" height="80">
+  <img src="../docs/logo.svg#gh-dark-mode-only" alt="reel logo" width="80" height="80">
 </p>
 
 <h1 align="center">Reel Helm Chart</h1>
@@ -38,10 +38,12 @@ Reel captures container state before it disappears. When a pod crashes, scales d
 ## Quick Start
 
 ```bash
-helm install reel oci://docker.io/getreel/helm -n reel --create-namespace
+helm install reel oci://docker.io/getreel/agent-helm -n reel --create-namespace
 ```
 
 Runs a short **3-hour grace period** without a license. [Request a free 30-day trial license](https://getreel.dev) for full evaluation, or a production license.
+
+**Installed from `oci://docker.io/getreel/helm`?** The chart moved to `oci://docker.io/getreel/agent-helm`, and the old address gets no new versions. To move, run `helm upgrade` on the same release with the new address and the values you installed with.
 
 ---
 
