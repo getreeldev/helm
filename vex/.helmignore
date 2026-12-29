@@ -1,0 +1,9 @@
+.git/
+.gitignore
+.github/
+
+# Local scratch
+*.tgz
+*.swp
+*.bak
+.DS_Store

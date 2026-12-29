@@ -1,0 +1,166 @@
+{{- $name := include "reel-vex.fullname" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "reel-vex.labels" . | nindent 4 }}
+    app.kubernetes.io/component: hub
+spec:
+  replicas: {{ .Values.replicaCount }}
+  {{- if .Values.ingest.enabled }}
+  # The old pod stops first. A new one that starts during the old one's ingest
+  # is refused the ingest lock and waits a whole interval to try again.
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "reel-vex.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: hub
+  template:
+    metadata:
+      annotations:
+        # Restart when the feed list or a secret made by this chart changes.
+        checksum/config: {{ printf "%s%s" (include (print $.Template.BasePath "/configmap.yaml") .) (include (print $.Template.BasePath "/secret.yaml") .) | sha256sum }}
+      labels:
+        {{- include "reel-vex.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: hub
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.postgres.enabled }}
+      # reel-vex exits when it cannot reach its database, so wait for it.
+      initContainers:
+      - name: wait-for-postgres
+        image: {{ include "reel-vex.postgresImage" . | quote }}
+        imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
+        command: ["sh", "-c", "until pg_isready -q -t 3 -h {{ include "reel-vex.postgresName" . }}; do sleep 2; done"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+      {{- end }}
+      containers:
+      - name: reel-vex
+        image: {{ printf "%s:%s" .Values.image.repository (.Values.image.tag | default (printf "v%s" .Chart.AppVersion) | toString) | quote }}
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args:
+        - -config=/etc/reel-vex/config.yaml
+        - -addr=:8080
+        {{- if .Values.postgres.enabled }}
+        # The password comes from PGPASSWORD, not the URL.
+        - -db=postgres://{{ .Values.postgres.username }}@{{ include "reel-vex.postgresName" . }}:5432/{{ .Values.postgres.database }}?sslmode=disable
+        {{- else }}
+        - -db=$(DATABASE_URL)
+        {{- end }}
+        - -admin-token=$(ADMIN_TOKEN)
+        {{- if .Values.ingest.enabled }}
+        - -ingest-interval={{ .Values.ingest.interval }}
+        {{- else }}
+        - -no-scheduler
+        {{- end }}
+        {{- range .Values.extraArgs }}
+        - {{ . | quote }}
+        {{- end }}
+        - serve
+        env:
+        - name: ADMIN_TOKEN
+          valueFrom:
+            secretKeyRef:
+              {{- if .Values.existingAdminSecret }}
+              name: {{ .Values.existingAdminSecret | quote }}
+              key: {{ .Values.existingAdminSecretKey | quote }}
+              {{- else }}
+              name: {{ $name }}
+              key: admin-token
+              {{- end }}
+        {{- if .Values.postgres.enabled }}
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              {{- if .Values.postgres.existingSecret }}
+              name: {{ .Values.postgres.existingSecret | quote }}
+              key: {{ .Values.postgres.existingSecretKey | quote }}
+              {{- else }}
+              name: {{ include "reel-vex.postgresName" . }}
+              key: password
+              {{- end }}
+        {{- else }}
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              {{- if .Values.database.existingSecret }}
+              name: {{ .Values.database.existingSecret | quote }}
+              key: {{ .Values.database.existingSecretKey | quote }}
+              {{- else }}
+              name: {{ $name }}
+              key: database-url
+              {{- end }}
+        {{- end }}
+        {{- with .Values.extraEnv }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        # /healthz answers 503 while the database is unreachable. That takes
+        # the pod out of the Service; only a server that no longer listens is
+        # restarted.
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          failureThreshold: {{ .Values.startupFailureThreshold }}
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 30
+          timeoutSeconds: 5
+        {{- with .Values.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: config
+          mountPath: /etc/reel-vex
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: {{ $name }}

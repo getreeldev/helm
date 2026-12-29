@@ -1,0 +1,11 @@
+{{- include "reel-vex.validate" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "reel-vex.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "reel-vex.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- include "reel-vex.config" . | nindent 4 }}

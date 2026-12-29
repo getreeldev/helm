@@ -1,0 +1,20 @@
+apiVersion: v2
+name: vex-helm
+description: The open-source VEX hub - every Linux vendor's VEX statements over one HTTP API
+type: application
+# The chart's own version. appVersion is the reel-vex release it installs.
+version: 0.1.0
+appVersion: "0.14.1"
+keywords:
+  - vex
+  - openvex
+  - csaf
+  - vulnerability
+  - security
+home: https://github.com/getreeldev/reel-vex
+sources:
+  - https://github.com/getreeldev/reel-vex
+  - https://github.com/getreeldev/helm
+maintainers:
+  - name: Reel
+    url: https://getreel.dev

@@ -1,0 +1,146 @@
+# reel-vex: the VEX hub and its PostgreSQL database.
+#
+# Required, and the install fails naming what is missing:
+#   adminToken or existingAdminSecret
+#   postgres.password or postgres.existingSecret (bundled database), or
+#   database.url or database.existingSecret (your own)
+
+nameOverride: "reel-vex"
+fullnameOverride: ""
+
+image:
+  repository: getreel/vex-hub
+  # Empty runs the release this chart was made for (v<appVersion>).
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# More than one needs ingest.enabled=false: see "Several replicas" in the README.
+replicaCount: 1
+
+# -----------------------------------------------------------------------------
+# Access
+# -----------------------------------------------------------------------------
+
+# Bearer token for POST /v1/ingest, which starts an ingest now. Required,
+# because without one anybody who reaches the API can start an ingest.
+adminToken: ""
+# Or a Secret you manage. Wins over adminToken.
+existingAdminSecret: ""
+existingAdminSecretKey: admin-token
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  # An SBOM can be up to 10 MB, and ingress-nginx refuses bodies over 1 MB
+  # unless told otherwise:
+  #   nginx.ingress.kubernetes.io/proxy-body-size: 10m
+  annotations: {}
+  tls:
+    secretName: ""
+
+# -----------------------------------------------------------------------------
+# Feeds
+# -----------------------------------------------------------------------------
+
+feeds:
+  # Adapter ids from files/config.yaml to leave out. ubuntu-vex alone is about
+  # 90% of the database: without it, 100Gi of storage is enough. Ubuntu fixes
+  # still come from the ubuntu-oval feeds.
+  # Leaving a feed out later stops updating it; its statements stay.
+  disabled: []
+
+# A whole config.yaml of your own, replacing the one this chart ships.
+config: ""
+
+ingest:
+  # false serves only and never reads a feed.
+  enabled: true
+  interval: 4h
+
+# Any other reel-vex flag, e.g. ["-query-timeout", "60s"].
+# https://github.com/getreeldev/reel-vex#flags
+extraArgs: []
+
+# Extra environment, e.g. HTTPS_PROXY to reach the feeds through a proxy.
+extraEnv: []
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+# How long a start may take, in 10-second steps. An upgrade that changes the
+# database schema does that work before it answers. 360 is one hour.
+startupFailureThreshold: 360
+
+# The image is built for amd64 only.
+nodeSelector:
+  kubernetes.io/arch: amd64
+tolerations: []
+affinity: {}
+
+# -----------------------------------------------------------------------------
+# Database
+# -----------------------------------------------------------------------------
+
+# Your own PostgreSQL 16, used when postgres.enabled is false, e.g.
+#   postgres://reelvex:<password>@db.example.com:5432/vex?sslmode=require
+database:
+  url: ""
+  # Or a Secret you manage. Wins over url.
+  existingSecret: ""
+  existingSecretKey: url
+
+# The bundled PostgreSQL: one pod, one volume.
+postgres:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "16"
+    pullPolicy: IfNotPresent
+  username: reelvex
+  database: vex
+  # Read only when the volume is first created: changing it later does not
+  # change the database's password.
+  password: ""
+  # Or a Secret you manage. Wins over password.
+  existingSecret: ""
+  existingSecretKey: password
+
+  storage:
+    # Every feed takes about 400 GB, and removing what vendors withdraw needs
+    # tens of GB more while it runs. Use fast storage (SSD or NVMe).
+    size: 600Gi
+    # Empty uses the cluster's default StorageClass.
+    className: ""
+
+  # PostgreSQL settings, for the memory limit below. Scale shared_buffers and
+  # effective_cache_size to about 25% and 75% of it.
+  settings:
+    shared_buffers: 4GB
+    effective_cache_size: 12GB
+    work_mem: 128MB
+    maintenance_work_mem: 2GB
+    max_wal_size: 8GB
+    wal_compression: lz4
+
+  # Shared memory for parallel queries. It counts towards the memory limit.
+  shmSize: 1Gi
+
+  resources:
+    requests:
+      cpu: "1"
+      memory: 8Gi
+    limits:
+      memory: 16Gi
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}

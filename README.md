@@ -15,5 +15,6 @@
 | Chart | What it installs | Address |
 |---|---|---|
 | [`agent-helm`](./agent) | The Reel agent: continuous compliance for Kubernetes containers | `oci://docker.io/getreel/agent-helm` |
+| [`vex-helm`](./vex) | Your own [VEX hub](https://github.com/getreeldev/reel-vex): Linux vendors' VEX statements over one HTTP API | `oci://docker.io/getreel/vex-helm` |
 
 Each chart has its own README, values and changelog.

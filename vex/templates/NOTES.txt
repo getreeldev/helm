@@ -1,0 +1,20 @@
+{{- $name := include "reel-vex.fullname" . -}}
+reel-vex {{ .Chart.AppVersion }} is installed as {{ .Release.Name }} in {{ .Release.Namespace }}.
+
+{{ if .Values.ingress.enabled -}}
+The API is at {{ if .Values.ingress.tls.secretName }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}
+{{- else -}}
+Reach the API from your machine:
+
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ $name }} 8080:{{ .Values.service.port }}
+  curl http://localhost:8080/v1/stats
+{{- end }}
+{{ if .Values.ingest.enabled }}
+The first ingest has started. Reading every feed can take hours, and answers
+are incomplete until it ends. Follow it:
+
+  kubectl -n {{ .Release.Namespace }} logs -f deployment/{{ $name }}
+{{ else }}
+This release never reads a feed (ingest.enabled is false). Another one has to
+fill its database.
+{{ end }}
