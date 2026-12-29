@@ -4,7 +4,7 @@ description: The open-source VEX hub - every Linux vendor's VEX statements over 
 type: application
 # The chart's own version. appVersion is the reel-vex release it installs.
 version: 0.1.0
-appVersion: "0.14.1"
+appVersion: "0.15.0"
 keywords:
   - vex
   - openvex

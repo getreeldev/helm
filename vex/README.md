@@ -60,7 +60,6 @@ postgres:
 ## Requirements
 
 - Kubernetes 1.25 or later, Helm 3.8 or later.
-- An `amd64` node for the hub. Its image has no ARM build yet.
 - Outbound HTTPS to the vendor feeds. Behind a proxy, set `HTTPS_PROXY` in `extraEnv`.
 
 ## Common changes

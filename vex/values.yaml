@@ -9,7 +9,7 @@ nameOverride: "reel-vex"
 fullnameOverride: ""
 
 image:
-  repository: getreel/vex-hub
+  repository: getreel/vex
   # Empty runs the release this chart was made for (v<appVersion>).
   tag: ""
   pullPolicy: IfNotPresent
@@ -80,9 +80,7 @@ resources:
 # database schema does that work before it answers. 360 is one hour.
 startupFailureThreshold: 360
 
-# The image is built for amd64 only.
-nodeSelector:
-  kubernetes.io/arch: amd64
+nodeSelector: {}
 tolerations: []
 affinity: {}
 
