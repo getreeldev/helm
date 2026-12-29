@@ -4,7 +4,21 @@ All notable changes to the Reel Helm chart are documented here. CLI changes live
 
 The chart version tracks the reel CLI / agent image version (`vX.Y.Z` chart ⇄ `getreel/agent:vX.Y.Z`).
 
-## Unreleased
+## v1.13.0
+
+A new chart address, fewer permissions, and a malware scanner that starts without waiting for downloads. The images move to v1.13.0; see the [CLI changelog](https://github.com/getreeldev/reel-cli/blob/main/CHANGELOG.md).
+
+### Security
+
+- **The agent asks only for the permissions it uses.** Its role is smaller, and read-only wherever it only reads.
+- **The kubelet's certificate is checked.** If yours are self-signed, set `config.kubeletInsecureTLS=true` to keep using checkpoints.
+
+### Fixed
+
+- **Malware scanning is ready sooner.** ClamAV starts on the signatures it ships with, and updates run beside it. A slow download no longer restarts the pod.
+- **A named licence Secret wins over a token.** Setting both used to stop the agent from starting.
+
+### Changed
 
 - **The chart moved to `oci://docker.io/getreel/agent-helm`.** `oci://docker.io/getreel/helm` keeps the versions it has and gets no new ones. To move an install, run `helm upgrade` on the same release with the new address and your values.
 
