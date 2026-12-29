@@ -119,18 +119,19 @@ spec:
           value: {{ .Values.config.logFormat | quote }}
         - name: REEL_AGENT
           value: "1"
-        {{- if .Values.license.token }}
-        - name: REEL_LICENSE
-          valueFrom:
-            secretKeyRef:
-              name: {{ include "reel.fullname" . }}-license
-              key: token
-        {{- else if .Values.license.secretRef.name }}
+        {{- /* secretRef first, as in secret-license.yaml, which creates no Secret when it is set. */}}
+        {{- if .Values.license.secretRef.name }}
         - name: REEL_LICENSE
           valueFrom:
             secretKeyRef:
               name: {{ .Values.license.secretRef.name }}
               key: {{ .Values.license.secretRef.key | default "token" }}
+        {{- else if .Values.license.token }}
+        - name: REEL_LICENSE
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "reel.fullname" . }}-license
+              key: token
         {{- end }}
         {{- if .Values.telemetry.disabled }}
         - name: REEL_TELEMETRY_DISABLED
