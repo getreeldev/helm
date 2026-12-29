@@ -83,7 +83,7 @@ spec:
         # An already-populated (freshclam-updated) dir on a returning node is left
         # intact; freshclam then applies deltas on top.
         image: "{{ .Values.clamav.image.repository }}:{{ .Values.clamav.image.tag }}"
-        command: ["sh", "-c", "if [ -z \"$(ls -A /var/lib/clamav/*.cvd /var/lib/clamav/*.cld 2>/dev/null)\" ]; then cp -a /opt/clamav-seed/. /var/lib/clamav/; fi; chmod -R 777 /var/lib/clamav"]
+        command: ["sh", "-c", "if [ -z \"$(ls -A /var/lib/clamav/*.cvd /var/lib/clamav/*.cld 2>/dev/null)\" ]; then cp -a /opt/clamav-seed/. /var/lib/clamav/; fi; chown -R clamav:clamav /var/lib/clamav; chmod -R u=rwX,go=rX /var/lib/clamav"]
         volumeMounts:
         - name: clamav-db
           mountPath: /var/lib/clamav
@@ -204,9 +204,7 @@ spec:
         command: ["/bin/sh", "-c"]
         args:
         - |
-          echo "Updating ClamAV virus definitions..."
-          freshclam --stdout || echo "Warning: freshclam update failed, continuing with existing DB"
-          echo "Starting clamd with reel configuration..."
+          echo "Starting clamd with the signatures on this node..."
           exec clamd --config-file=/etc/clamav/reel-clamd.conf 2>&1 | grep -v "File path check failure"
         securityContext:
           runAsUser: 0
@@ -256,6 +254,41 @@ spec:
         - name: host-proc
           mountPath: /host/proc
           readOnly: true
+        - name: clamd-config
+          mountPath: /etc/clamav/reel-clamd.conf
+          subPath: clamd.conf
+          readOnly: true
+      # Signature updates run beside clamd, so clamd never waits on ClamAV's
+      # rate-limited CDN. freshclam checks for updates and tells clamd to reload.
+      # It runs as the image's clamav user, which owns the database directory.
+      - name: freshclam
+        image: "{{ .Values.clamav.image.repository }}:{{ .Values.clamav.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          until clamdscan --ping 1 --config-file=/etc/clamav/reel-clamd.conf >/dev/null 2>&1; do
+            sleep 5
+          done
+          echo "clamd is answering; starting freshclam"
+          exec freshclam --daemon --foreground --stdout --daemon-notify=/etc/clamav/reel-clamd.conf
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 100
+          runAsGroup: 101
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        {{- with .Values.clamav.freshclam.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        volumeMounts:
+        - name: clamav-socket
+          mountPath: /var/run/clamav
+        - name: clamav-db
+          mountPath: /var/lib/clamav
         - name: clamd-config
           mountPath: /etc/clamav/reel-clamd.conf
           subPath: clamd.conf

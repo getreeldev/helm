@@ -94,6 +94,15 @@ clamav:
     limits:
       cpu: 500m
       memory: 2Gi
+  # Signature updates. The limit covers the test load of a downloaded database.
+  freshclam:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 1Gi
 
 # Annotation-driven scheduler for automated captures
 # Configure schedules via reel.io/schedule annotation on pods/namespaces

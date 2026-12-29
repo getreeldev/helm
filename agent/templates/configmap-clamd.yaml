@@ -14,7 +14,8 @@ data:
 
     # Socket configuration
     LocalSocket /var/run/clamav/clamd.sock
-    LocalSocketGroup root
+    # The freshclam container runs as clamav and reaches clamd through this socket.
+    LocalSocketGroup clamav
     LocalSocketMode 660
 
     # Database location
@@ -46,6 +47,11 @@ data:
 
     # Performance
     SelfCheck 600
+
+    # Reload in place. The default keeps the old database in memory beside the new
+    # one, about 2.2 GB against a 2 Gi limit. clamd answers nothing for the ~30 s
+    # a reload takes, and a malware scan started then fails.
+    ConcurrentDatabaseReload no
 
     # Exclude virtual filesystems when scanning container filesystems
     ExcludePath ^/host/proc/[0-9]+/root/proc
