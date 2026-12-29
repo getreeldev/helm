@@ -11,4 +11,7 @@ data:
   HOST_PROC: {{ .Values.config.hostProc | default "/host/proc" | quote }}
   LOG_LEVEL: {{ .Values.config.logLevel | default "info" | quote }}
   LOG_FORMAT: {{ .Values.config.logFormat | default "text" | quote }}
+  {{- if .Values.config.kubeletInsecureTLS }}
+  REEL_KUBELET_INSECURE_TLS: "true"
+  {{- end }}
   CHECKPOINT_PATH: {{ .Values.config.checkpointPath | default "/var/dumps/checkpoints" | quote }}

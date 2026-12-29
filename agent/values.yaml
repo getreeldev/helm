@@ -20,6 +20,12 @@ config:
   logLevel: "info"      # debug, info, warn, error
   logFormat: "console"  # json, console
 
+  # Accept a kubelet certificate the cluster CA did not sign, for checkpoints.
+  # The agent sends its service-account token to the kubelet, so it checks who is
+  # answering. A kubelet with a self-signed certificate (kubeadm's default,
+  # without serverTLSBootstrap) needs this set to true to checkpoint.
+  kubeletInsecureTLS: false
+
   # Advanced settings (usually don't need to change)
   # enableCriu: "true"
   # hostProc: "/host/proc"

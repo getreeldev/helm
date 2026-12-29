@@ -71,7 +71,8 @@ See [Requirements](https://getreel.dev/docs/requirements) for cloud provider not
 | `config.clusterName` | Cluster identifier for S3 paths | `""` |
 | `config.logLevel` | debug, info, warn, error | `info` |
 | `config.logFormat` | json, console | `console` |
-| `initCriu.enabled` | Install CRIU for checkpointing | `true` |
+| `config.kubeletInsecureTLS` | Checkpoints: accept a kubelet with a self-signed certificate | `false` |
+| `initCriu.enabled` | Install CRIU for checkpointing | `false` |
 | `initTrivy.enabled` | Pre-load Trivy vulnerability database | `true` |
 | `clamav.enabled` | ClamAV sidecar for malware scanning | `true` |
 | `scheduler.enabled` | Annotation-driven scheduled captures | `true` |
