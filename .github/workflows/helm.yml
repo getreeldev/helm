@@ -34,6 +34,10 @@ jobs:
           if echo "$sec" | grep -qE 'list|watch'; then
             echo "FAIL: secrets RBAC granted list/watch (lets a compromised agent dump all secrets)"; exit 1
           fi
+          # Neither of these may come back: both are exec in every pod.
+          if helm template reel agent | grep -E 'pods/exec|"nodes/proxy"'; then
+            echo "FAIL: RBAC grants pods/exec or nodes/proxy"; exit 1
+          fi
           # The NetworkPolicy (when enabled) must deny all ingress.
           helm template reel agent --set networkPolicy.enabled=true | grep -q 'ingress: \[\]' \
             || { echo "FAIL: NetworkPolicy does not deny ingress"; exit 1; }

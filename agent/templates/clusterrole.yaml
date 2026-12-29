@@ -7,24 +7,29 @@ metadata:
     {{- include "reel.labels" . | nindent 4 }}
     app.kubernetes.io/component: forensics
 rules:
+# Pods: discovery, the scheduler's watch, and layer restore and rollback, which
+# create a pod from a captured image or replace one.
 - apiGroups: [""]
-  resources: ["pods", "pods/exec", "nodes"]
+  resources: ["pods"]
   verbs: ["get", "list", "watch", "create", "delete"]
+# Nodes: the agent looks up its own node's address and runtime. Read only.
 - apiGroups: [""]
-  resources: ["nodes/status"]
+  resources: ["nodes"]
   verbs: ["get", "list"]
-- apiGroups: [""]
-  resources: ["nodes/proxy"]
-  verbs: ["get", "create", "update", "patch"]
-- apiGroups: [""]
-  resources: ["pods/checkpoint"]
-  verbs: ["create"]
+# The kubelet checkpoint API, and its health probe on Kubernetes 1.33+. Older
+# kubelets authorize the probe as nodes/proxy, which is not granted at any verb:
+# it reaches exec in every pod. There the probe fails, the agent logs it, and the
+# checkpoint goes ahead.
 - apiGroups: [""]
   resources: ["nodes/checkpoint"]
   verbs: ["create"]
 - apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: ["get", "list", "watch"]
+  resources: ["nodes/healthz"]
+  verbs: ["get"]
+# Layer restore checks that the volumes a pod needs exist in its namespace.
+- apiGroups: [""]
+  resources: ["configmaps", "persistentvolumeclaims"]
+  verbs: ["get"]
 # Secrets: get-by-name only. The agent fetches a user-referenced backup
 # credentials secret by name (or falls back to IRSA) — it never lists or
 # watches secrets, so it cannot enumerate/dump cluster secrets even if
@@ -35,7 +40,8 @@ rules:
 - apiGroups: [""]
   resources: ["namespaces"]
   verbs: ["get", "list", "watch"]
+# Layer rollback swaps the image of a named deployment.
 - apiGroups: ["apps"]
-  resources: ["deployments", "daemonsets", "replicasets"]
-  verbs: ["get", "list", "watch", "update", "patch"]
+  resources: ["deployments"]
+  verbs: ["get", "update"]
 {{- end }}
