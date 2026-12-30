@@ -43,35 +43,37 @@ jobs:
             || { echo "FAIL: NetworkPolicy does not deny ingress"; exit 1; }
           echo "security invariants OK"
 
+  # Reel's release names the new version in the chart, tags this repo and waits
+  # for the chart to be published here.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Helm
         uses: azure/setup-helm@v4
+
+      - name: The tag matches the chart
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          grep -qx "version: ${V}" agent/Chart.yaml \
+            || { echo "::error::tag ${GITHUB_REF_NAME} but Chart.yaml says $(grep '^version:' agent/Chart.yaml)"; exit 1; }
 
       - name: Login to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | helm registry login docker.io -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
 
       - name: Package and push
         run: |
-          helm package agent
-
-          # Gate: never publish a chart carrying repository metadata or a
-          # credential. Chart 1.5.3 shipped .git/config with a release token in
-          # it. .helmignore is what prevents it; this is what proves it, on both
-          # publishers (this job and reel's publish-helm push the same tag).
-          if tar -tzf agent-helm-*.tgz | grep -qE '(^|/)\.git/'; then
-            echo "::error::chart contains .git/ — refusing to publish"
-            tar -tzf agent-helm-*.tgz | grep -E '(^|/)\.git/' | head
-            exit 1
+          helm package agent -d dist
+          # Never publish repository metadata or a credential.
+          if tar -tzf dist/*.tgz | grep -qE '(^|/)\.git/'; then
+            echo "::error::chart contains .git/ — refusing to publish"; exit 1
           fi
-          if tar -xzOf agent-helm-*.tgz | grep -qaE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AUTHORIZATION: basic'; then
-            echo "::error::chart contains something credential-shaped — refusing to publish"
-            exit 1
+          if tar -xzOf dist/*.tgz | grep -qaE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AUTHORIZATION: basic'; then
+            echo "::error::chart contains something credential-shaped — refusing to publish"; exit 1
           fi
-
-          helm push agent-helm-*.tgz oci://docker.io/getreel
+          helm push dist/*.tgz oci://docker.io/getreel

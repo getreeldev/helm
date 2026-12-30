@@ -80,7 +80,7 @@ initTrivy:
 # Signature database loads ~1GB into memory on startup.
 # getreel/clamav is our multi-arch (amd64+arm64) Alpine build of ClamAV — the
 # official clamav/clamav image is amd64-only, so it can't run on arm64 nodes.
-# Tag is bumped to the release version by publish-helm (it's a getreel/* image).
+# Tag is bumped to the release version by reel's release (it's a getreel/* image).
 clamav:
   enabled: true
   image:
