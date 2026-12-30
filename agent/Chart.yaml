@@ -10,9 +10,9 @@ keywords:
   - compliance
   - checkpoint
   - criu
-home: https://github.com/getreeldev/reel
+home: https://getreel.dev
 sources:
-  - https://github.com/getreeldev/reel
+  - https://github.com/getreeldev/helm
 maintainers:
   - name: Reel
     url: https://getreel.dev

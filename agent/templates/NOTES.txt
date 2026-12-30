@@ -32,4 +32,4 @@ VERIFY DEPLOYMENT:
 
 DOCUMENTATION:
 
-  https://github.com/getreeldev/reel
+  https://getreel.dev/docs
