@@ -43,7 +43,7 @@ helm install reel oci://docker.io/getreel/agent-helm -n reel --create-namespace
 
 Runs a short **3-hour grace period** without a license. [Request a free 30-day trial license](https://getreel.dev) for full evaluation, or a production license.
 
-**Installed from `oci://docker.io/getreel/helm`?** The chart moved to `oci://docker.io/getreel/agent-helm`, and the old address gets no new versions. To move, run `helm upgrade` on the same release with the new address and the values you installed with.
+**Installed from `oci://docker.io/getreel/helm`?** The chart moved to `oci://docker.io/getreel/agent-helm`, and the versions at the old address have been withdrawn. To move, run `helm upgrade` on the same release with the new address and the values you installed with.
 
 ---
 

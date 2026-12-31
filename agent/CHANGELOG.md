@@ -4,6 +4,8 @@ All notable changes to the Reel Helm chart are documented here. CLI changes live
 
 The chart version tracks the reel CLI / agent image version (`vX.Y.Z` chart ⇄ `getreel/agent:vX.Y.Z`).
 
+> Versions before 1.13.0 have been withdrawn and can no longer be downloaded. Their entries stay here for the record. Please use 1.13.0 or later.
+
 ## v1.13.0
 
 A new chart address, fewer permissions, and a malware scanner that starts without waiting for downloads. The images move to v1.13.0; see the [CLI changelog](https://github.com/getreeldev/reel-cli/blob/main/CHANGELOG.md).
@@ -20,7 +22,7 @@ A new chart address, fewer permissions, and a malware scanner that starts withou
 
 ### Changed
 
-- **The chart moved to `oci://docker.io/getreel/agent-helm`.** `oci://docker.io/getreel/helm` keeps the versions it has and gets no new ones. To move an install, run `helm upgrade` on the same release with the new address and your values.
+- **The chart moved to `oci://docker.io/getreel/agent-helm`.** `oci://docker.io/getreel/helm` is no longer used. To move an install, run `helm upgrade` on the same release with the new address and your values.
 
 ## v1.12.0
 
