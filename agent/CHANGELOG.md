@@ -6,6 +6,14 @@ The chart version tracks the reel CLI / agent image version (`vX.Y.Z` chart ⇄ 
 
 > Versions before 1.13.0 have been withdrawn and can no longer be downloaded. Their entries stay here for the record. Please use 1.13.0 or later.
 
+## v1.13.1
+
+The images move to v1.13.1; see the [CLI changelog](https://github.com/getreeldev/reel-cli/blob/main/CHANGELOG.md).
+
+### Fixed
+
+- **The text shown after installing the chart names commands that work.** Some of them did not exist.
+
 ## v1.13.0
 
 A new chart address, fewer permissions, and a malware scanner that starts without waiting for downloads. The images move to v1.13.0; see the [CLI changelog](https://github.com/getreeldev/reel-cli/blob/main/CHANGELOG.md).
